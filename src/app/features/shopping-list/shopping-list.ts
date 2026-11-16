@@ -224,17 +224,21 @@ export class ShoppingListComponent implements ConfirmBeforeLeaving {
   async addItems(text = this.draft()): Promise<void> {
     if (this.adding() || !text.trim() || this.shopping.loading()) return;
     const account = this.shopping.accountVersion();
-    const draft = this.draft();
+    // The typed text leaves the field at once, so the next item can be typed while this one saves.
+    const typed = text === this.draft();
+    if (typed) this.draft.set('');
     this.adding.set(true);
     this.localError.set('');
     try {
       const count = await this.shopping.addManual(text);
       if (!this.current(account)) return;
-      if (text === draft && this.draft() === draft) this.draft.set('');
       if (count > 1) this.feedback.show(plural(count, '{n} item added', '{n} items added'));
       this.addInput()?.nativeElement.focus({ preventScroll: true });
     } catch (error) {
-      if (this.current(account)) this.showError(error, msg('Could not add this item. Try again.'));
+      if (!this.current(account)) return;
+      // Give the text back unless something new has been typed in the meantime.
+      if (typed && !this.draft()) this.draft.set(text);
+      this.showError(error, msg('Could not add this item. Try again.'));
     } finally {
       if (this.current(account)) this.adding.set(false);
     }

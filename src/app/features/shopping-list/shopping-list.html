@@ -33,13 +33,17 @@
         (input)="onDraft($event)"
         (paste)="pasteItems($event)"
       />
+      <!-- Pressing + must not take focus from the field, or a phone closes its keyboard. A truly
+           disabled button cannot stop that, so an idle one is aria-disabled and ignores the press. -->
       <button
         type="submit"
         class="primary"
         [attr.aria-label]="'Add item' | t"
         [title]="'Add item' | t"
         [attr.aria-busy]="adding()"
-        [disabled]="adding() || shopping.loading() || !draft().trim()"
+        [attr.aria-disabled]="adding() || !draft().trim() ? 'true' : null"
+        [disabled]="shopping.loading()"
+        (mousedown)="$event.preventDefault()"
       >
         <app-icon name="plus" />
       </button>

@@ -41,6 +41,11 @@
   flex: 0 0 44px;
   padding: 10px;
 }
+// Idle but still pressable, so a press never moves focus out of the field (see the template).
+.add-item button[aria-disabled='true'] {
+  opacity: 0.4;
+  cursor: not-allowed;
+}
 .add-recipe {
   flex: 0 0 auto;
   margin-inline-start: auto;

@@ -47,6 +47,8 @@ describe('shopping list', () => {
   let edits: { ids: readonly string[]; text: string }[];
   let removed: readonly string[][];
   let manual: string[];
+  let addGate: Promise<void> | undefined;
+  let addFails: boolean;
   let restored: boolean;
   let removeUpdatesList: boolean;
   let checkUpdatesList: boolean;
@@ -59,6 +61,8 @@ describe('shopping list', () => {
     edits = [];
     removed = [];
     manual = [];
+    addGate = undefined;
+    addFails = false;
     restored = false;
     removeUpdatesList = false;
     checkUpdatesList = false;
@@ -103,6 +107,8 @@ describe('shopping list', () => {
             refresh: async () => {},
             addManual: async (text: string) => {
               manual.push(text);
+              await addGate;
+              if (addFails) throw new Error('disk full');
               return 2;
             },
             edit: async (ids: readonly string[], text: string) => {
@@ -638,6 +644,79 @@ describe('shopping list', () => {
     input.dispatchEvent(new Event('input'));
     await host.componentInstance.saveEdit();
     expect(edits).toEqual([{ ids: ['a', 'b'], text: '4 kg tomatoes' }]);
+  });
+
+  /** The fake store answers in a later task; let it land before looking. */
+  async function settled(host: Awaited<ReturnType<typeof fixture>>) {
+    await new Promise((resolve) => setTimeout(resolve));
+    await host.whenStable();
+    host.detectChanges();
+  }
+
+  function addForm(host: Awaited<ReturnType<typeof fixture>>) {
+    const root = host.nativeElement as HTMLElement;
+    const input = root.querySelector<HTMLInputElement>('#shopping-add')!;
+    const add = root.querySelector<HTMLButtonElement>('.add-item button')!;
+    const type = (value: string) => {
+      input.value = value;
+      input.dispatchEvent(new Event('input'));
+      host.detectChanges();
+    };
+    return { input, add, type };
+  }
+
+  it('keeps focus in the add field when + is pressed, emptied at once for the next item', async () => {
+    let release!: () => void;
+    addGate = new Promise((resolve) => (release = resolve));
+    const host = await fixture();
+    const { input, add, type } = addForm(host);
+    input.focus();
+    type('2 lemons');
+    // Pressing the button must not take focus from the field: that closes a phone's keyboard.
+    const down = new MouseEvent('mousedown', { bubbles: true, cancelable: true });
+    add.dispatchEvent(down);
+    expect(down.defaultPrevented).toBe(true);
+    add.click();
+    host.detectChanges();
+    expect(manual).toEqual(['2 lemons']);
+    expect(input.value).toBe('');
+    expect(input.disabled).toBe(false);
+    // The button stays focusable-free and enabled, so a second tap never blurs the field either.
+    expect(add.disabled).toBe(false);
+    expect(add.getAttribute('aria-disabled')).toBe('true');
+    type('eggs');
+    release();
+    await settled(host);
+    expect(input.value).toBe('eggs');
+    expect(document.activeElement).toBe(input);
+    expect(add.getAttribute('aria-disabled')).toBeNull();
+  });
+
+  it('ignores + on an empty field without losing focus', async () => {
+    const host = await fixture();
+    const { input, add } = addForm(host);
+    input.focus();
+    expect(add.getAttribute('aria-disabled')).toBe('true');
+    const down = new MouseEvent('mousedown', { bubbles: true, cancelable: true });
+    add.dispatchEvent(down);
+    expect(down.defaultPrevented).toBe(true);
+    add.click();
+    await host.whenStable();
+    expect(manual).toEqual([]);
+    expect(document.activeElement).toBe(input);
+  });
+
+  it('puts the text back when the item could not be added', async () => {
+    addFails = true;
+    const host = await fixture();
+    const { input, add, type } = addForm(host);
+    type('2 lemons');
+    add.click();
+    await settled(host);
+    expect(input.value).toBe('2 lemons');
+    expect(
+      (host.nativeElement as HTMLElement).querySelector('[role=alert]')?.textContent,
+    ).toContain('disk full');
   });
 
   it('preserves pasted multiline quantities and offers an account-bound Undo after deletion', async () => {
