@@ -187,3 +187,120 @@ for (const labelSize of [250, 30000]) {
     );
   });
 }
+
+// Any site: ingredient groups shown on the page, matched row by row with the structured list.
+const grouped = {
+  ...schema,
+  name: 'Apelsinkyckling',
+  recipeIngredient: [
+    '500 g kycklinglårfilé',
+    '1½ dl kallt vatten',
+    '5 dl olja, till fritering',
+    '½ dl kallt vatten',
+    '1 tsk salt',
+    '3½ dl svart ris',
+  ],
+};
+const groupedUrl = new URL('https://www.example.se/recept/apelsinkyckling/');
+const table = (rows) =>
+  `<table><tbody>${rows
+    .map(([name, amount]) => `<tr><th><span> ${name} </span></th><td> ${amount} </td></tr>`)
+    .join('')}</tbody></table>`;
+const groupedPage = (groups, before = '<h1>Apelsinkyckling</h1><h2>Ingredienser</h2>') =>
+  `<script type="application/ld+json">${JSON.stringify(grouped)}</script>${before}<div class="ingredients">${groups
+    .map(
+      ([heading, rows]) =>
+        `<div class="group">${heading ? `<h3>${heading}</h3>` : ''}${table(rows)}</div>`,
+    )
+    .join('')}</div><h2>Gör så här</h2><ol><li>Stek.</li></ol>`;
+const arlaGroups = [
+  [
+    '',
+    [
+      ['Kycklinglårfilé', '500 g'],
+      ['Kallt vatten', '1½ dl'],
+    ],
+  ],
+  ['', [['Olja, till fritering', '5 dl']]],
+  [
+    'Apelsinsås:',
+    [
+      ['Kallt vatten', '½ dl'],
+      ['Salt', '1 tsk'],
+    ],
+  ],
+  ['Till servering:', [['Svart ris', '3½ dl']]],
+];
+
+test('reads ingredient groups from the page when the structured list has none', () => {
+  // Names and amounts in separate cells still match "500 g kycklinglårfilé"; the page title and
+  // the heading above the whole list are not groups, and a trailing colon is dropped.
+  assert.deepEqual(parseRecipe(groupedPage(arlaGroups), groupedUrl).ingredientSections, [
+    '',
+    '',
+    '',
+    'Apelsinsås',
+    'Apelsinsås',
+    'Till servering',
+  ]);
+});
+
+test('reads headed groups from plain lists too', () => {
+  const list = (heading, items) =>
+    `<h4>${heading}</h4><ul>${items.map((item) => `<li>${item}</li>`).join('')}</ul>`;
+  const input =
+    `<script type="application/ld+json">${JSON.stringify(grouped)}</script><section>` +
+    list('Kyckling', ['500 g kycklinglårfilé', '1½ dl kallt vatten', '5 dl olja, till fritering']) +
+    list('Sås', ['½ dl kallt vatten', '1 tsk salt']) +
+    list('Servering', ['3½ dl svart ris']) +
+    '</section>';
+  assert.deepEqual(parseRecipe(input, groupedUrl).ingredientSections, [
+    'Kyckling',
+    'Kyckling',
+    'Kyckling',
+    'Sås',
+    'Sås',
+    'Servering',
+  ]);
+});
+
+test('adds no page groups unless every ingredient is found on the page', () => {
+  const missing = arlaGroups.map(([heading, rows]) => [
+    heading,
+    rows.filter(([n]) => n !== 'Salt'),
+  ]);
+  assert.deepEqual(parseRecipe(groupedPage(missing), groupedUrl).ingredientSections, [
+    '',
+    '',
+    '',
+    '',
+    '',
+    '',
+  ]);
+});
+
+test('does not take a heading from outside the ingredient list as a group', () => {
+  const ungrouped = [['', arlaGroups.flatMap(([, rows]) => rows)]];
+  assert.deepEqual(
+    parseRecipe(groupedPage(ungrouped, '<h2>Ingredienser för 4 portioner</h2>'), groupedUrl)
+      .ingredientSections,
+    ['', '', '', '', '', ''],
+  );
+});
+
+test('drops the trailing colon from instruction group names', () => {
+  const recipe = parseRecipe(
+    `<script type="application/ld+json">${JSON.stringify({
+      ...schema,
+      recipeInstructions: [
+        {
+          '@type': 'HowToSection',
+          name: 'Apelsinsås:',
+          itemListElement: [{ '@type': 'HowToStep', text: 'Koka ihop.' }],
+        },
+      ],
+    })}</script>`,
+    groupedUrl,
+  );
+  assert.equal(recipe.stepDetails[0].section, 'Apelsinsås');
+});

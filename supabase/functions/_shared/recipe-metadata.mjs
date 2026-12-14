@@ -58,7 +58,7 @@ export function extractInstructions(value, sourceUrl, section = '', result = [])
       extractInstructions(
         value.itemListElement,
         sourceUrl,
-        [section, text(value.name)].filter(Boolean).join(' / '),
+        [section, text(value.name).replace(/\s*:$/, '')].filter(Boolean).join(' / '),
         result,
       );
     } else if (text(value.text)) {
@@ -221,6 +221,52 @@ function pageExtras($, sourceUrl, ingredients, recipe) {
   return result;
 }
 
+// Words of a line in any order, so "Kallt vatten 1½ dl" in a table matches "1½ dl kallt vatten".
+const wordsOf = (value) =>
+  text(value)
+    .normalize('NFKC')
+    .toLocaleLowerCase()
+    .replace(/[^\p{L}\p{N}½¼¾⅓⅔]+/gu, ' ')
+    .trim()
+    .split(' ')
+    .filter(Boolean)
+    .sort()
+    .join(' ');
+// A heading that names the whole list rather than a group within it.
+const listHeading = /^(ingredienser|ingredients|ingrediens\w*)\b/i;
+
+// Many sites show ingredient groups ("Sauce:", "To serve:") only on the page, not in their
+// structured data. Find the page's rows for the structured ingredients, in order, and take each
+// row's nearest heading inside that list. All or nothing: if any ingredient is missing, or no
+// heading is found inside the list, the structured list stays ungrouped.
+function pageGroups($, ingredients) {
+  const wanted = ingredients.map((item) => wordsOf(item.text));
+  if (!wanted.length || wanted.some((words) => !words)) return undefined;
+  const nodes = $('h2, h3, h4, h5, h6, li, tr').toArray();
+  const rows = [];
+  for (const node of nodes) {
+    if (rows.length === wanted.length) break;
+    if (/^h[2-6]$/.test(node.tagName)) continue;
+    if (wordsOf($(node).text()) === wanted[rows.length]) rows.push(node);
+  }
+  if (rows.length !== wanted.length) return undefined;
+  // The list is the closest element holding every matched row; headings above it are not groups.
+  let list = rows[0].parent;
+  while (list && !rows.every((row) => $.contains(list, row))) list = list.parent;
+  if (!list) return undefined;
+  const sections = [];
+  let heading = '';
+  for (const node of nodes) {
+    if (!$.contains(list, node)) continue;
+    if (/^h[2-6]$/.test(node.tagName)) {
+      const label = text($(node).text()).replace(/\s*:$/, '');
+      heading = listHeading.test(label) ? '' : label;
+    } else if (rows[sections.length] === node) sections.push(heading);
+    if (sections.length === rows.length) break;
+  }
+  return sections.some(Boolean) ? sections : undefined;
+}
+
 export function extractMetadata(recipe, $, sourceUrl, ingredients, steps) {
   const nutrition = {};
   for (const key of [
@@ -251,7 +297,10 @@ export function extractMetadata(recipe, $, sourceUrl, ingredients, steps) {
     totalTime: minutes(recipe.totalTime),
     category: category || undefined,
     nutrition: perPortionNutrition(extras.nutrition || nutrition),
-    ingredientSections: extras.ingredientSections || ingredients.map((i) => i.section),
+    ingredientSections:
+      extras.ingredientSections ||
+      (ingredients.some((i) => i.section) ? undefined : pageGroups($, ingredients)) ||
+      ingredients.map((i) => i.section),
     stepDetails: steps.map(({ section, imageUrl }) => ({ section, imageUrl })),
   };
 }

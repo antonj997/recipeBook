@@ -381,7 +381,7 @@ Färre steg: en klistrad ensam länk i det tomma fältet startar importen direkt
 
 Importen läser strukturerad receptdata från offentliga HTTPS-sidor. Den kan ta med titel, beskrivning, ingredienser, instruktioner, portionsantal, total tid, huvudbild, stegbilder och tillgänglig näring per portion.
 
-Gruppindelningar ska bevaras där källan gör dem möjliga att identifiera. För bland annat Recept.se har importen förbättrats efter att ingrediensgrupper saknades och en kaloriuppgift tolkades fel. Lärdomen är att korrigera en tydlig datatolkning, inte bygga en obegränsad samling sköra specialfall för varje sida. Redan sparade recept skrivs inte om tyst när importlogiken förbättras.
+Gruppindelningar ska bevaras där källan gör dem möjliga att identifiera. För bland annat Recept.se har importen förbättrats efter att ingrediensgrupper saknades och en kaloriuppgift tolkades fel. Många sajter, till exempel Arla, visar grupperna (som Apelsinsås och Till servering) bara på sidan och inte i receptdatan. Importen hämtar då grupprubrikerna från sidans ingredienslista, men bara när varje ingrediens går att hitta där i samma ordning. Annars förblir listan ogrupperad hellre än att få fel rubriker. Det gör att till exempel två olika mängder vatten hamnar under rätt del av receptet. Lärdomen är att korrigera en tydlig datatolkning, inte bygga en obegränsad samling sköra specialfall för varje sida. Redan sparade recept skrivs inte om tyst när importlogiken förbättras.
 
 Vi har valt bort import av betyg, svårighetsgrad, författare, separata förberedelse- och tillagningstider, allmänna tips och automatiska taggar. Total tid och de uppgifter som faktiskt hjälper i den egna receptboken står i centrum. Vissa uttryckliga substitutionsuppgifter kan bevaras i beskrivningen.
 
