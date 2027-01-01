@@ -195,6 +195,8 @@ Användaren väljer portionsantal i en gemensam menykomponent. Standardalternati
 
 Beräkningen utgår alltid från receptets sparade originalmängder och standardportioner. Den ändrar vad som visas, inte originalreceptet. Tydliga numeriska mängder, decimaler, bråk och lämpliga intervall kan skalas. Uttryck som salt efter smak lämnas kvar. Temperaturer, procent och tvetydiga tal ska inte få en gissad portionsomräkning.
 
+Måtten följer valet under Inställningar → Appen → Mått. Metriska är standard: cups blir dl eller matskedar, det som ligger närmast, oz blir gram, tum blir cm och °F blir °C. Amerikanska gör tvärtom, och Som i receptet ändrar ingenting. Det gäller ingredienser, steg, förhandsgranskningen vid import och varor som lagts till i inköpslistan från ett recept. Mängderna avrundas till sådant som går att mäta i ett kök, efter portionsomräkningen. Står båda måtten i receptet, till exempel 350°F (175°C), visas bara det valda. Det sparade receptet och redigeraren behåller originaltexten, och tvetydiga mått lämnas orörda.
+
 Portionsmenyn stöder vanligt tryck, tangentbord och att hålla inne och dra genom alternativen. Förhandsvisningen följer det markerade värdet. Släpp utanför menyn avbryter valet.
 
 Under matlagning kan ingredienserna bockas av när de är framtagna. De stryks inte över och texten behåller sin färg, så att mängden fortfarande går att läsa. I stället har varje rad en rund markering som fylls med receptets ton och får en bock, medan en liten nypa smulor stänks ut från den. Markeringarna sparas lokalt med receptets steg, följer med till fokusläget och nollställs av Reset. Portionsbyte behåller dem, men en ändrad ingrediensrad släpper sin markering. De visas inte i utkastgranskningen.
@@ -550,6 +552,7 @@ Importerad backup valideras före lagring. Säkerhetskopiering ska inte råka ex
 App-delen innehåller:
 
 - Språk: Automatiskt (följer enhetens språk), English eller Svenska. Valet gäller den här enheten.
+- Mått: Metriska (standard), Amerikanska eller Som i receptet. Valet gäller den här enheten.
 - På- och avslag för bakgrundsaviseringar samt status och felåterkoppling.
 - Slow motion (test), som spelar all rörelse fem gånger långsammare på den här enheten för att animationer ska kunna bedömas på en telefon.
 - Tillgänglig appuppdatering och omladdning.

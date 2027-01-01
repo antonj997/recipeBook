@@ -18,8 +18,8 @@ const unicodeFractions: Record<string, number> = {
   '⅑': 1 / 9,
   '⅒': 1 / 10,
 };
-const fractionCharacters = Object.keys(unicodeFractions).join('');
-const quantityPattern = `(?:\\d+\\s+\\d+\\s*[/⁄]\\s*\\d+|\\d+\\s*[/⁄]\\s*\\d+|\\d+\\s*[${fractionCharacters}]|[${fractionCharacters}]|\\d+(?:[.,]\\d+)?|[.,]\\d+)`;
+export const fractionCharacters = Object.keys(unicodeFractions).join('');
+export const quantityPattern = `(?:\\d+\\s+\\d+\\s*[/⁄]\\s*\\d+|\\d+\\s*[/⁄]\\s*\\d+|\\d+\\s*[${fractionCharacters}]|[${fractionCharacters}]|\\d+(?:[.,]\\d+)?|[.,]\\d+)`;
 const leadingQuantity = new RegExp(
   `^(\\s*(?:(?:ca\\.?|circa|about|approx(?:imately)?\\.?|ungefär)\\s+|[~≈]\\s*)?)(${quantityPattern})(?:(\\s*[-–—]\\s*)(${quantityPattern}))?`,
   'i',
@@ -76,7 +76,7 @@ export function scaleIngredient(
   return `${prefix}${scaledFirst}${separator ?? ''}${scaledLast ?? ''}${remainder}`;
 }
 
-function parseQuantity(quantity: string): number {
+export function parseQuantity(quantity: string): number {
   const unicodeFraction = unicodeFractions[quantity.at(-1) ?? ''];
   if (unicodeFraction !== undefined) {
     return Number(quantity.slice(0, -1).trim() || 0) + unicodeFraction;

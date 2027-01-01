@@ -25,7 +25,7 @@ import { hasPhoto, type PhotoRef } from '../../../core/models/recipe-image';
 import { RecipeImagesService } from '../../../core/services/recipe-images.service';
 import { RecipeActionsService } from '../../../core/services/recipe-actions.service';
 import { SelectMenuComponent } from '../../../shared/components/select-menu';
-import { scaleIngredient } from '../../../core/models/ingredient-quantity';
+import { convertMeasures, displayIngredient } from '../../../core/units/convert-measures';
 import { SupabaseService } from '../../../core/services/supabase.service';
 import {
   downloadRecipePhoto,
@@ -759,11 +759,15 @@ export class RecipeDetailComponent implements OnInit, OnDestroy {
     this.selectedServings.set(value);
     this.saveCookingSession();
   }
+  /** The steps with their measures in the chosen system; timers and progress read the originals. */
+  readonly shownInstructions = computed(() =>
+    (this.recipe()?.instructions ?? []).map((step) => convertMeasures(step)),
+  );
   ingredientGroups = computed(() => {
     const recipe = this.recipe();
     const groups: { section: string; ingredients: { text: string; index: number }[] }[] = [];
     recipe?.ingredients.forEach((ingredient, index) => {
-      const text = scaleIngredient(ingredient, this.baseServings(), this.selectedServings());
+      const text = displayIngredient(ingredient, this.baseServings(), this.selectedServings());
       const section = recipe.ingredientSections?.[index] ?? '';
       const previous = groups.at(-1);
       if (previous?.section === section) previous.ingredients.push({ text, index });

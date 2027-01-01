@@ -3,6 +3,7 @@ import { TestBed } from '@angular/core/testing';
 import { afterEach, beforeEach, describe, expect, it } from 'vitest';
 import { ShoppingListService } from './shopping-list.service';
 import { CloudCookbookService } from './cloud-cookbook.service';
+import { setUnitSystem } from '../units/unit-system';
 import type { ShoppingItem } from '../models/shopping-item';
 import type { Recipe } from '../models/recipe.model';
 
@@ -66,7 +67,10 @@ describe('shopping list operations', () => {
       providers: [{ provide: CloudCookbookService, useValue: cloud }],
     });
   });
-  afterEach(() => TestBed.resetTestingModule());
+  afterEach(() => {
+    setUnitSystem('metric');
+    TestBed.resetTestingModule();
+  });
   async function service() {
     const s = TestBed.inject(ShoppingListService);
     await s.refresh();
@@ -84,6 +88,17 @@ describe('shopping list operations', () => {
     const item = [...records.values()][0];
     expect(item.text).toBe('0.5 dl cream');
     expect(item.sources?.[0].originalText).toBe('1 dl cream');
+  });
+  it('shows recipe amounts in the chosen measures and adds them up, leaving typed items', async () => {
+    const s = await service();
+    const cups = { ...recipe, id: 'cups', ingredients: ['1 cup flour'] };
+    const metric = { ...recipe, id: 'dl', ingredients: ['2.5 dl flour'] };
+    await s.addRecipe(cups, recipe.servings!, [0]);
+    await s.addRecipe(metric, recipe.servings!, [0]);
+    await s.addManual('1 cup rice');
+    expect(s.groups().map((group) => group.text)).toEqual(['5 dl flour', '1 cup rice']);
+    setUnitSystem('imperial');
+    expect(s.groups().map((group) => group.text)).toEqual(['2 cups flour', '1 cup rice']);
   });
   it('prevents accidental repeated additions and coalesces overlapping submissions', async () => {
     const s = await service();

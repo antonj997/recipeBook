@@ -30,6 +30,7 @@ import {
   t,
   TranslatePipe,
 } from '../../core/i18n/i18n';
+import { setUnitSystem, unitSystem } from '../../core/units/unit-system';
 
 @Component({
   selector: 'app-settings',
@@ -94,6 +95,21 @@ export class SettingsComponent {
   ]);
   setLanguage(value: string): void {
     if (value === 'auto' || value === 'en' || value === 'sv') setLanguagePreference(value);
+  }
+  readonly unitSystem = unitSystem;
+  readonly unitOptions = computed(() => [
+    { value: 'metric', label: t('Metric') },
+    { value: 'imperial', label: t('Imperial') },
+    { value: 'original', label: t('As written') },
+  ]);
+  readonly unitNote = computed(() => {
+    const system = unitSystem();
+    if (system === 'metric') return t('dl, g and °C in every recipe');
+    if (system === 'imperial') return t('Cups, oz and °F in every recipe');
+    return t('Each recipe keeps its own');
+  });
+  setUnits(value: string): void {
+    if (value === 'metric' || value === 'imperial' || value === 'original') setUnitSystem(value);
   }
   // The public username shown with shared recipes.
   readonly sharing = inject(SharingService);
