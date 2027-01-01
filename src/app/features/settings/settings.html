@@ -250,6 +250,20 @@
           (valueChange)="setLanguage($event)"
         />
       </div>
+      <div class="settings-row">
+        <div class="row-copy">
+          <p class="row-title" id="units-label">{{ 'Measurements' | t }}</p>
+          <p class="row-note">{{ unitNote() }}</p>
+        </div>
+        <app-select-menu
+          class="language-menu"
+          menuId="units-menu"
+          [label]="'Measurements' | t"
+          [value]="unitSystem()"
+          [options]="unitOptions()"
+          (valueChange)="setUnits($event)"
+        />
+      </div>
       @if (app.available()) {
         <div class="settings-row">
           <div class="row-copy">

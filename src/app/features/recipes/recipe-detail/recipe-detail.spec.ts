@@ -8,6 +8,7 @@ import { signal } from '@angular/core';
 import { TestBed } from '@angular/core/testing';
 import { ActivatedRoute, Router, convertToParamMap, provideRouter } from '@angular/router';
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
+import { setUnitSystem } from '../../../core/units/unit-system';
 import { RecipeDetailComponent } from './recipe-detail';
 import { NavigationHistoryService } from '../../../core/services/navigation-history.service';
 import { Location } from '@angular/common';
@@ -93,6 +94,7 @@ describe('recipe detail', () => {
     });
   });
   afterEach(() => {
+    setUnitSystem('metric');
     TestBed.resetTestingModule();
     vi.restoreAllMocks();
     vi.unstubAllGlobals();
@@ -124,6 +126,22 @@ describe('recipe detail', () => {
     expect(control().tagName).toBe('A');
     expect(control().getAttribute('href')).toBe('/');
     expect(control().getAttribute('aria-label')).toBe('Back to recipes');
+  });
+
+  it('shows ingredients and steps in the measures chosen in Settings', async () => {
+    const page = TestBed.inject(ActivatedRoute).snapshot.data['recipePage'];
+    page.recipe.ingredients = ['2 cups milk'];
+    page.recipe.instructions = ['Bake at 350°F for 20 minutes.'];
+    const { host, ingredients, instructions } = await fixture();
+    const shown = () => [
+      ingredients.querySelector('.ingredient-text')?.textContent,
+      instructions.querySelector('.step-text')?.textContent,
+    ];
+    expect(shown()).toEqual(['5 dl milk', 'Bake at 175 °C for 20 minutes.']);
+    setUnitSystem('original');
+    host.detectChanges();
+    expect(shown()).toEqual(['2 cups milk', 'Bake at 350°F for 20 minutes.']);
+    expect(page.recipe.ingredients).toEqual(['2 cups milk']);
   });
 
   async function timerFixture(

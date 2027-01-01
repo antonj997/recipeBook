@@ -14,7 +14,7 @@ import {
 } from '@angular/core';
 import { Router } from '@angular/router';
 import type { Recipe } from '../../core/models/recipe.model';
-import { scaleIngredient } from '../../core/models/ingredient-quantity';
+import { displayIngredient } from '../../core/units/convert-measures';
 import { RecipeService } from '../../core/services/recipe.service';
 import { RecipeImagesService } from '../../core/services/recipe-images.service';
 import { hasPhoto } from '../../core/models/recipe-image';
@@ -93,7 +93,7 @@ export class RecipeShoppingPickerComponent {
     recipe?.ingredients.forEach((text, index) => {
       const ingredient = {
         index,
-        text: scaleIngredient(text, this.baseServings(), this.selectedServings()),
+        text: displayIngredient(text, this.baseServings(), this.selectedServings()),
       };
       const section = recipe.ingredientSections?.[index] ?? '';
       const previous = groups.at(-1);

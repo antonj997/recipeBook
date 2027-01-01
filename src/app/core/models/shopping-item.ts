@@ -110,7 +110,8 @@ export function groupShoppingItems(items: readonly ShoppingItem[]): ShoppingGrou
       .normalize('NFKC')
       .trim()
       .replace(/\s+/g, ' ')
-      .toLocaleLowerCase();
+      .toLocaleLowerCase()
+      .replace(/^cups\b/, 'cup');
     let key = `${item.checked ? 'bought' : 'needed'}:${normalized ? 'amount:' + normalized : 'item:' + item.id}`;
     const previous = totals.get(key);
     if (

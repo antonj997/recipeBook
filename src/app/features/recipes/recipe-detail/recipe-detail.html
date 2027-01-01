@@ -337,7 +337,7 @@
                 <p class="timer-help">{{ 'Save the recipe to start timers.' | t }}</p>
               }
               <ol>
-                @for (step of selectedRecipe.instructions; track $index) {
+                @for (step of shownInstructions(); track $index) {
                   <li
                     class="cooking-step"
                     [id]="'recipe-step-' + ($index + 1)"

@@ -9,6 +9,7 @@ import { TimerPushService } from '../../core/services/timer-push.service';
 import { StorageDurabilityService } from '../../core/services/storage-durability.service';
 import { RecipeService } from '../../core/services/recipe.service';
 import { language, setLanguagePreference } from '../../core/i18n/i18n';
+import { setUnitSystem, unitSystem } from '../../core/units/unit-system';
 import { SharingService } from '../../core/services/sharing.service';
 
 describe('settings page', () => {
@@ -88,6 +89,7 @@ describe('settings page', () => {
   });
   afterEach(() => {
     setLanguagePreference('auto');
+    setUnitSystem('metric');
     TestBed.resetTestingModule();
   });
 
@@ -136,6 +138,22 @@ describe('settings page', () => {
     expect(actions.map(text)).toEqual(['Sync now', 'Reset password', 'Sign out']);
     actions[0].click();
     expect(sync).toHaveBeenCalled();
+  });
+
+  it('offers metric, imperial and as written measures, metric first', () => {
+    const { view, root } = render();
+    const row = root.querySelector('#units-label')!.closest('.settings-row')!;
+    expect([...root.querySelectorAll('#units-menu [role=option]')].map(text)).toEqual([
+      'Metric',
+      'Imperial',
+      'As written',
+    ]);
+    expect(unitSystem()).toBe('metric');
+    expect(text(row.querySelector('.row-note'))).toBe('dl, g and °C in every recipe');
+    view.componentInstance.setUnits('imperial');
+    view.detectChanges();
+    expect(unitSystem()).toBe('imperial');
+    expect(text(row.querySelector('.row-note'))).toBe('Cups, oz and °F in every recipe');
   });
 
   it('offers a language row that switches the whole page', () => {

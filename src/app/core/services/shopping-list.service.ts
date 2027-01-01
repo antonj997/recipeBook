@@ -1,7 +1,7 @@
 import { computed, DestroyRef, effect, inject, Service, signal, untracked } from '@angular/core';
 import { CloudCookbookService } from './cloud-cookbook.service';
 import type { Recipe } from '../models/recipe.model';
-import { scaleIngredient } from '../models/ingredient-quantity';
+import { convertMeasures, displayIngredient } from '../units/convert-measures';
 import {
   groupShoppingItems,
   readShoppingItem,
@@ -19,7 +19,16 @@ export class ShoppingListService {
   readonly items = computed(() =>
     this.loadedVersion() === this.accountVersion() ? this.records() : [],
   );
-  readonly groups = computed(() => groupShoppingItems(this.items()));
+  // Recipe amounts follow the measures in Settings, so equal ones add up; typed items stay as typed.
+  readonly groups = computed(() =>
+    groupShoppingItems(
+      this.items().map((item) =>
+        item.sources?.length ? { ...item, text: convertMeasures(item.text) } : item,
+      ),
+    ).map((group) =>
+      group.sources.length ? { ...group, text: convertMeasures(group.text) } : group,
+    ),
+  );
   readonly loading = signal(true);
   readonly error = signal('');
   private request = 0;
@@ -174,7 +183,7 @@ export class ShoppingListService {
       .map((index) =>
         readShoppingItem({
           id: batchId + '-' + String(index).padStart(6, '0'),
-          text: scaleIngredient(recipe.ingredients[index], base, servings),
+          text: displayIngredient(recipe.ingredients[index], base, servings),
           checked: false,
           createdAt: now,
           updatedAt: now,
